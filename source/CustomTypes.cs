@@ -13,7 +13,24 @@ namespace Shoko.Plugin.GenUiTest;
 /// <param name="Green">The green channel.</param>
 /// <param name="Blue">The blue channel.</param>
 [TypeConverter(typeof(TestTintConverter))]
-public sealed record TestTint(byte Red, byte Green, byte Blue);
+public sealed record TestTint(byte Red, byte Green, byte Blue) : IParsable<TestTint>
+{
+    /// <inheritdoc />
+    public static TestTint Parse(string s, IFormatProvider? provider)
+        => TryParse(s, provider, out var result) ? result : throw new FormatException($"\"{s}\" is not a colour.");
+
+    /// <inheritdoc />
+    public static bool TryParse([NotNullWhen(true)] string? s, IFormatProvider? provider, [MaybeNullWhen(false)] out TestTint result)
+    {
+        result = null;
+        if (s is not { Length: 7 } || s[0] != '#') return false;
+        if (!byte.TryParse(s.AsSpan(1, 2), NumberStyles.HexNumber, provider, out var r) ||
+            !byte.TryParse(s.AsSpan(3, 2), NumberStyles.HexNumber, provider, out var g) ||
+            !byte.TryParse(s.AsSpan(5, 2), NumberStyles.HexNumber, provider, out var b)) return false;
+        result = new(r, g, b);
+        return true;
+    }
+}
 
 /// <summary>
 ///   Converts a <see cref="TestTint"/> to and from <c>#rrggbb</c>.
